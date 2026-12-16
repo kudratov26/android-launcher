@@ -28,13 +28,13 @@ A calm, text-first home (clock/date, a short essentials list, one-line intention
 - **Structure:**
   - `app/src/main/java/com/kudratov/quietlauncher/`
     - `MainActivity.kt` — the home activity (declared with MAIN + HOME + DEFAULT)
-    - `home/HomeScreen.kt` — Compose home screen (clock, essentials, search stub, hint)
-    - `data/AppRepository.kt` — reads launchable apps from PackageManager, exposes as StateFlow
-    - `data/LauncherViewModel.kt` — holds launcher state for the home screen
+    - `home/` — home screen, clock header, intention line, app drawer, app picker
+    - `data/` — PackageManager app list and the DataStore preferences repository
+    - `gestures/` — opt-in accessibility gesture companion and its settings
     - `hyperos/HyperOsSupport.kt` — detects Xiaomi/Redmi/Poco, opens navigation settings
-    - `onboarding/OnboardingActivity.kt` — first-run stub explaining the HyperOS gesture limitation
-    - `settings/SettingsActivity.kt` — settings stub with default-launcher role request
-    - `ui/theme/Theme.kt` — quiet, calm Material 3 color scheme
+    - `onboarding/OnboardingActivity.kt` — first-run flow explaining the HyperOS gesture limitation
+    - `settings/` — quiet settings surface (appearance, home, gestures, default launcher, about)
+    - `ui/theme/` — Quiet and Retro LCD themes exposed through `LauncherTheme` tokens
 
 ## Build and run
 
@@ -56,18 +56,22 @@ A calm, text-first home (clock/date, a short essentials list, one-line intention
 
 ## Current status
 
-**Milestone 0 — Foundation** (this PR):
-- Project scaffold with Gradle, Compose, and version catalog.
-- Minimal launcher skeleton: MainActivity with HOME intent filter, Compose home screen (clock, essentials placeholder, search stub, hint).
-- App repository reading launchable apps from PackageManager.
-- HyperOsSupport utility for Xiaomi device detection and navigation settings.
-- Onboarding stub explaining the HyperOS gesture limitation.
-- Settings stub with default-launcher role request.
-- Documentation: research digest, roadmap, branch model.
+**MVP** (milestone/1-mvp):
+- Home screen: large clock and date, a calm greeting, an optional one-line
+  intention, the essentials list, live fuzzy search and the app drawer with an
+  alphabet index.
+- Two themes, persisted and switchable at runtime: **Quiet** (default) and
+  **Retro LCD** (green or amber), each with light/dark/follow-system modes.
+- Settings for appearance, home (hidden apps), gestures, default-launcher
+  status and about.
+- Optional gesture companion for HyperOS via an AccessibilityService, plus the
+  ADB-only navigation-bar helper.
+- Everything local: no network permission, no accounts, no analytics, no ads.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for the full milestone plan.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the full milestone plan, and
+[docs/theming.md](docs/theming.md) for the theme tokens and how to add a theme.
 
 ## Branch model
 

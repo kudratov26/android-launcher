@@ -20,12 +20,14 @@ import kotlinx.coroutines.launch
  * @property searchResults fuzzy-filtered [visibleApps] for the current query;
  *   empty when the query is blank
  * @property hiddenApps installed apps the user hid, sorted by label
+ * @property intention the optional one-line intention for today; blank when unset
  */
 data class LauncherUiState(
     val visibleApps: List<InstalledApp> = emptyList(),
     val essentials: List<InstalledApp> = emptyList(),
     val searchResults: List<InstalledApp> = emptyList(),
     val hiddenApps: List<InstalledApp> = emptyList(),
+    val intention: String = "",
 ) {
     val hasSearchResults: Boolean get() = searchResults.isNotEmpty()
     val canOpenDrawer: Boolean get() = visibleApps.isNotEmpty()
@@ -94,8 +96,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         appRepository.apps,
         preferencesRepository.essentials,
         preferencesRepository.hiddenPackages,
+        preferencesRepository.intention,
         searchQuery,
-    ) { apps, essentials, hidden, query ->
+    ) { apps, essentials, hidden, intention, query ->
         val visible = apps.filterNot { it.packageName in hidden }
 
         val essentialsResolved = essentials.mapNotNull { pkg ->
@@ -115,6 +118,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             searchResults = results,
             hiddenApps = hidden.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
                 .sortedBy { it.sortKey },
+            intention = intention,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -140,6 +144,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun removeEssential(packageName: String) {
         viewModelScope.launch {
             preferencesRepository.removeEssential(packageName)
+        }
+    }
+
+    /** Persists the one-line intention; an empty string clears it. */
+    fun setIntention(text: String) {
+        viewModelScope.launch {
+            preferencesRepository.setIntention(text)
         }
     }
 

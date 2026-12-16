@@ -36,6 +36,7 @@ import com.kudratov.quietlauncher.data.LauncherApp
 import com.kudratov.quietlauncher.gestures.GestureSettingsActivity
 import com.kudratov.quietlauncher.hyperos.HyperOsSupport
 import com.kudratov.quietlauncher.settings.requestDefaultLauncher
+import com.kudratov.quietlauncher.ui.theme.LauncherTheme
 import com.kudratov.quietlauncher.ui.theme.QuietLauncherTheme
 import kotlinx.coroutines.launch
 
@@ -192,17 +193,16 @@ private fun Page(
 ) {
     Text(
         text = title,
-        fontSize = 24.sp,
-        color = MaterialTheme.colorScheme.onBackground,
+        style = LauncherTheme.typography.title,
+        color = LauncherTheme.colors.onBackground,
     )
 
     Spacer(modifier = Modifier.height(16.dp))
 
     Text(
         text = body,
-        fontSize = 15.sp,
-        lineHeight = 23.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = LauncherTheme.typography.body,
+        color = LauncherTheme.colors.muted,
     )
 
     Spacer(modifier = Modifier.height(32.dp))

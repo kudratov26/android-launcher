@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kudratov.quietlauncher.data.PreferencesRepository
 import com.kudratov.quietlauncher.hyperos.HyperOsSupport
+import com.kudratov.quietlauncher.ui.theme.LauncherTheme
 import com.kudratov.quietlauncher.ui.theme.QuietLauncherTheme
 
 /**
@@ -111,8 +112,8 @@ fun GestureSettingsScreen(
     ) {
         Text(
             text = "Gesture navigation",
-            fontSize = 24.sp,
-            color = MaterialTheme.colorScheme.onBackground,
+            style = LauncherTheme.typography.title,
+            color = LauncherTheme.colors.onBackground,
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -123,7 +124,7 @@ fun GestureSettingsScreen(
                 "below restores Back, Home and Recents with swipes at the screen edges.",
             fontSize = 14.sp,
             lineHeight = 20.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LauncherTheme.colors.muted,
         )
 
         SectionHeader("Gesture companion")
@@ -144,7 +145,7 @@ fun GestureSettingsScreen(
                 "Accessibility service: off"
             },
             fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LauncherTheme.colors.muted,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -164,7 +165,7 @@ fun GestureSettingsScreen(
                 "screen and never listens to key presses.",
             fontSize = 13.sp,
             lineHeight = 19.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LauncherTheme.colors.muted,
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -174,7 +175,7 @@ fun GestureSettingsScreen(
                     "you allow restricted settings: App info → ⋮ → Allow restricted settings.",
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LauncherTheme.colors.muted,
             )
         }
 
@@ -208,7 +209,7 @@ fun GestureSettingsScreen(
             Text(
                 text = "Turn the companion on to tune the strip width and sensitivity.",
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LauncherTheme.colors.muted,
             )
         }
 
@@ -221,7 +222,7 @@ fun GestureSettingsScreen(
                 "Button bar: currently hidden (gestural navigation)"
             },
             fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = LauncherTheme.colors.muted,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -252,7 +253,7 @@ fun GestureSettingsScreen(
                         "are never left without buttons or gestures.",
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = LauncherTheme.colors.muted,
                 )
             }
         } else {
@@ -260,7 +261,7 @@ fun GestureSettingsScreen(
                 text = "Hiding the button bar needs one permission, granted over ADB once:",
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LauncherTheme.colors.muted,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -273,7 +274,7 @@ fun GestureSettingsScreen(
                 text = "Optionally switch SystemUI to the gestural overlay (also ADB-only):",
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LauncherTheme.colors.muted,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -288,7 +289,7 @@ fun GestureSettingsScreen(
                     "provides the gestures.",
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LauncherTheme.colors.muted,
             )
         }
 
@@ -310,8 +311,8 @@ private fun SectionHeader(text: String) {
     Spacer(modifier = Modifier.height(32.dp))
     Text(
         text = text,
-        fontSize = 16.sp,
-        color = MaterialTheme.colorScheme.onBackground,
+        style = LauncherTheme.typography.section,
+        color = LauncherTheme.colors.muted,
     )
     Spacer(modifier = Modifier.height(8.dp))
 }
@@ -334,14 +335,14 @@ private fun SwitchRow(
             Text(
                 text = title,
                 fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = LauncherTheme.colors.onBackground,
             )
             if (description != null) {
                 Text(
                     text = description,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = LauncherTheme.colors.muted,
                 )
             }
         }
@@ -366,13 +367,13 @@ private fun SliderRow(
             Text(
                 text = title,
                 fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = LauncherTheme.colors.onBackground,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = valueLabel,
                 fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LauncherTheme.colors.muted,
             )
         }
         Slider(
@@ -401,7 +402,7 @@ private fun CommandBlock(command: String) {
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LauncherTheme.colors.muted,
             )
         }
         TextButton(

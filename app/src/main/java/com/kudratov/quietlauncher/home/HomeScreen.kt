@@ -1,7 +1,10 @@
 package com.kudratov.quietlauncher.home
 
+import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -28,7 +31,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,10 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kudratov.quietlauncher.R
@@ -53,17 +53,19 @@ import com.kudratov.quietlauncher.data.AppLauncher
 import com.kudratov.quietlauncher.data.InstalledApp
 import com.kudratov.quietlauncher.data.LauncherViewModel
 import com.kudratov.quietlauncher.settings.SettingsActivity
+import com.kudratov.quietlauncher.ui.theme.LauncherTheme
 
 /**
  * The home screen. Deliberately quiet: a large ticking clock, the date and a
- * calm greeting, a short user-curated essentials list, a live search field
- * that opens the app drawer, and a bottom hint. Pulling up anywhere on the
- * screen also opens the drawer.
+ * calm greeting, an optional one-line intention, a short user-curated
+ * essentials list, a live search field that opens the app drawer, and a bottom
+ * hint. Pulling up anywhere on the screen also opens the drawer.
  */
 @Composable
 fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val spacing = LauncherTheme.spacing
 
     var drawerVisible by remember { mutableStateOf(false) }
     var pickerVisible by remember { mutableStateOf(false) }
@@ -81,12 +83,22 @@ fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
                     }
                 },
             )
-            .padding(horizontal = 24.dp, vertical = 32.dp),
+            .padding(
+                horizontal = spacing.screenHorizontal,
+                vertical = spacing.screenVertical,
+            ),
         verticalArrangement = Arrangement.Top,
     ) {
         ClockHeader()
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        IntentionLine(
+            value = uiState.intention,
+            onSave = viewModel::setIntention,
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         SearchField(
             query = searchQuery,
@@ -96,13 +108,7 @@ fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
             },
             onSubmit = {
                 uiState.searchResults.firstOrNull()?.let { app ->
-                    if (!AppLauncher.launch(context, app)) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.app_was_removed),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
+                    launchOrWarn(context, app)
                 }
                 searchQuery = ""
                 viewModel.onQueryChange("")
@@ -116,34 +122,34 @@ fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        if (searchQuery.isNotBlank()) {
-            SearchResults(
-                results = uiState.searchResults,
-                onLaunch = { app ->
-                    if (!AppLauncher.launch(context, app)) {
+        Crossfade(
+            targetState = searchQuery.isNotBlank(),
+            animationSpec = tween(durationMillis = 160),
+            label = "home-content",
+        ) { searching ->
+            if (searching) {
+                SearchResults(
+                    results = uiState.searchResults,
+                    onLaunch = { app ->
+                        launchOrWarn(context, app)
+                        searchQuery = ""
+                        viewModel.onQueryChange("")
+                    },
+                )
+            } else {
+                EssentialsList(
+                    essentials = uiState.essentials,
+                    onRemove = { app ->
+                        viewModel.removeEssential(app.packageName)
                         Toast.makeText(
                             context,
-                            context.getString(R.string.app_was_removed),
+                            context.getString(R.string.essential_removed, app.label),
                             Toast.LENGTH_SHORT,
                         ).show()
-                    }
-                    searchQuery = ""
-                    viewModel.onQueryChange("")
-                },
-            )
-        } else {
-            EssentialsList(
-                essentials = uiState.essentials,
-                onRemove = { app ->
-                    viewModel.removeEssential(app.packageName)
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.essential_removed, app.label),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                },
-                onAddClick = { pickerVisible = true },
-            )
+                    },
+                    onAddClick = { pickerVisible = true },
+                )
+            }
         }
 
         Spacer(modifier = Modifier.weight(1f))
@@ -158,13 +164,7 @@ fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
             apps = uiState.visibleApps,
             onLaunch = { app ->
                 drawerVisible = false
-                if (!AppLauncher.launch(context, app)) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.app_was_removed),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
+                launchOrWarn(context, app)
             },
             onDismiss = { drawerVisible = false },
         )
@@ -184,6 +184,17 @@ fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
             },
             onDismiss = { pickerVisible = false },
         )
+    }
+}
+
+/** Launches [app], warning quietly when it disappeared since the list load. */
+private fun launchOrWarn(context: Context, app: InstalledApp) {
+    if (!AppLauncher.launch(context, app)) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.app_was_removed),
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 }
 
@@ -232,20 +243,24 @@ private fun EssentialsList(
     onRemove: (InstalledApp) -> Unit,
     onAddClick: () -> Unit,
 ) {
+    val colors = LauncherTheme.colors
+    val typography = LauncherTheme.typography
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(R.string.essentials_title),
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = typography.section,
+            color = colors.muted,
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onAddClick) {
             Icon(
                 imageVector = Icons.Filled.Add,
                 contentDescription = stringResource(R.string.add_essential),
+                tint = colors.onBackground,
             )
         }
     }
@@ -253,9 +268,12 @@ private fun EssentialsList(
     if (essentials.isEmpty()) {
         Text(
             text = stringResource(R.string.essentials_empty),
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp),
+            style = typography.caption,
+            color = colors.muted,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onAddClick)
+                .padding(top = 8.dp),
         )
         return
     }
@@ -274,20 +292,14 @@ private fun EssentialsList(
 @Composable
 private fun EssentialsRow(app: InstalledApp, onRemove: (InstalledApp) -> Unit) {
     val context = LocalContext.current
+    val colors = LauncherTheme.colors
+    val typography = LauncherTheme.typography
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClick = {
-                    if (!AppLauncher.launch(context, app)) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.app_was_removed),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                },
+                onClick = { launchOrWarn(context, app) },
                 onLongClick = { onRemove(app) },
             )
             .padding(vertical = 4.dp),
@@ -305,8 +317,8 @@ private fun EssentialsRow(app: InstalledApp, onRemove: (InstalledApp) -> Unit) {
         }
         Text(
             text = app.label,
-            fontSize = 18.sp,
-            color = MaterialTheme.colorScheme.onBackground,
+            style = typography.listItem,
+            color = colors.onBackground,
         )
     }
 }
@@ -320,11 +332,14 @@ private fun SearchResults(
     results: List<InstalledApp>,
     onLaunch: (InstalledApp) -> Unit,
 ) {
+    val colors = LauncherTheme.colors
+    val typography = LauncherTheme.typography
+
     if (results.isEmpty()) {
         Text(
             text = stringResource(R.string.no_apps_found),
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = typography.caption,
+            color = colors.muted,
             modifier = Modifier.padding(top = 8.dp),
         )
         return
@@ -344,8 +359,8 @@ private fun SearchResults(
             ) {
                 Text(
                     text = app.label,
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    style = typography.body,
+                    color = colors.onBackground,
                 )
             }
         }
@@ -357,10 +372,13 @@ private fun SearchResults(
  */
 @Composable
 private fun BottomHint(onOpenSettings: () -> Unit) {
+    val colors = LauncherTheme.colors
+    val typography = LauncherTheme.typography
+
     Text(
         text = stringResource(R.string.home_hint),
-        fontSize = 12.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = typography.caption,
+        color = colors.muted,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenSettings)
