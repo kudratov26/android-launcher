@@ -2,7 +2,7 @@
 
 This document outlines the milestones and feature list for Quiet Launcher.
 
-## Milestone 0 — Foundation (current)
+## Milestone 0 — Foundation (done)
 
 **Goal:** scaffold a buildable Android app with a minimal launcher skeleton and documentation.
 
@@ -21,11 +21,12 @@ This document outlines the milestones and feature list for Quiet Launcher.
 
 ### Features
 
-- **Essentials list** — user can pick up to 6 apps to show on the home screen (Fewer-inspired). Persisted locally.
-- **App drawer** — pull-up full app list with alphabet index and search.
-- **Search** — type to filter the app list; launch results inline.
-- **One-line intention** — a text field on the home screen where the user writes a single sentence each morning. Persisted locally.
-- **Settings screen** — preferences for essentials list, theme, and day blocks (stub for now).
+- [x] **Essentials list** — user-curated apps on the home screen (Fewer-inspired). Persisted locally.
+- [x] **App drawer** — pull-up full app list with alphabet index and search.
+- [x] **Search** — fuzzy subsequence filter over the app list; launch results inline.
+- [x] **One-line intention** — an optional sentence on the home screen, persisted locally.
+- [x] **Settings screen** — appearance (theme, palette, dark mode), hidden apps, gesture entry, default-launcher status and about.
+- [ ] Day blocks (moved to Milestone 4).
 
 ### Branches
 
@@ -40,10 +41,10 @@ This document outlines the milestones and feature list for Quiet Launcher.
 
 ### Features
 
-- **Gesture companion service** — an AccessibilityService that recognises edge swipes and performs Back, Home, and Recents (the HyperGesture approach, no root).
-- **Onboarding flow** — explains the gesture limitation, guides the user to enable the accessibility service, and shows a preview of the gestures.
-- **Settings integration** — toggle for the gesture companion, sensitivity settings, and a "test gestures" screen.
-- **Reset detection** — detects when HyperOS resets the navigation bar (after reboot or launcher change) and notifies the user.
+- [x] **Gesture companion service** — an AccessibilityService that recognises edge swipes and performs Back, Home, and Recents (the HyperGesture approach, no root).
+- [x] **Onboarding flow** — explains the gesture limitation and links to the accessibility service and navigation settings.
+- [x] **Settings integration** — companion toggle, strip width, sensitivity, haptics and the ADB-gated navigation-bar helper.
+- [ ] **Reset detection** — the nav bar is re-applied after a reboot, but there is no user-facing notification yet when HyperOS resets it.
 
 ### Branches
 
@@ -56,10 +57,11 @@ This document outlines the milestones and feature list for Quiet Launcher.
 
 ### Features
 
-- **Themes** — Amber, Backlight, Ice, Paper, Terminal, Color (SmarterPhone-inspired). Each theme changes the color palette and icon style.
-- **Retro LCD look** — two-tone LCD, pixel icons (optional).
-- **Theme picker** — settings screen to choose a theme.
-- **Light/dark/auto** — respects system theme, with manual override.
+- [x] **Themes** — Quiet (default) and Retro LCD, the latter with green-phosphor and amber palettes.
+- [ ] **Remaining SmarterPhone palettes** — Backlight, Ice, Paper, Terminal, Color.
+- [x] **Retro LCD look** — two-tone LCD, monospace type, square frames, Compose-drawn scanline texture.
+- [x] **Theme picker** — settings screen to choose the theme, palette and mode.
+- [x] **Light/dark/auto** — respects the system theme, with a manual override.
 
 ### Branches
 
