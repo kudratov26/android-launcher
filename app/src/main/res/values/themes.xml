@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Base theme. The launcher is edge-to-edge and draws its own Compose UI,
+        so this only needs to exist to satisfy the manifest and provide the
+        window background while the first frame loads.
+    -->
+    <style name="Theme.QuietLauncher" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/quiet_background</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+</resources>
