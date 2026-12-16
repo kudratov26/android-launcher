@@ -10,6 +10,7 @@
     </queries>
 
     <application
+        android:name=".data.LauncherApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -45,11 +46,30 @@
             android:excludeFromRecents="true"
             android:theme="@style/Theme.QuietLauncher" />
 
-        <!-- Settings screen stub. -->
+        <!-- Settings screen: default launcher, hidden apps, essentials. -->
         <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.QuietLauncher" />
+
+        <!--
+            Keeps the app list fresh when packages are installed, removed,
+            updated or re-enabled. Not exported; only the system sends these
+            broadcasts. The "package" data scheme is required for the
+            add/remove/change actions.
+        -->
+        <receiver
+            android:name=".data.PackageChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <action android:name="android.intent.action.PACKAGE_REMOVED" />
+                <action android:name="android.intent.action.PACKAGE_CHANGED" />
+                <action android:name="android.intent.action.PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
