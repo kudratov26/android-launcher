@@ -1,5 +1,14 @@
 package com.kudratov.quietlauncher.home
 
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,10 +18,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -24,30 +39,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kudratov.quietlauncher.R
+import com.kudratov.quietlauncher.data.AppLauncher
 import com.kudratov.quietlauncher.data.InstalledApp
 import com.kudratov.quietlauncher.data.LauncherViewModel
-import java.text.DateFormat
-import java.util.Date
+import com.kudratov.quietlauncher.settings.SettingsActivity
 
 /**
- * The home screen. Deliberately quiet: a large clock and date, a short list
- * of essentials, a search field stub, and a bottom hint. Real features (app
- * drawer, alphabet index, day blocks, intention line) come in later PRs.
+ * The home screen. Deliberately quiet: a large ticking clock, the date and a
+ * calm greeting, a short user-curated essentials list, a live search field
+ * that opens the app drawer, and a bottom hint. Pulling up anywhere on the
+ * screen also opens the drawer.
  */
 @Composable
 fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
-    val apps by viewModel.apps.collectAsState()
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsState()
+
+    var drawerVisible by remember { mutableStateOf(false) }
+    var pickerVisible by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = rememberDraggableState { deltaY ->
+                    if (deltaY < -24f && !drawerVisible) {
+                        drawerVisible = true
+                    }
+                },
+            )
             .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Top,
     ) {
@@ -55,107 +88,221 @@ fun HomeScreen(viewModel: LauncherViewModel = viewModel()) {
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        SearchFieldStub(
+        SearchField(
             query = searchQuery,
-            onQueryChange = { searchQuery = it },
+            onQueryChange = {
+                searchQuery = it
+                viewModel.onQueryChange(it)
+            },
+            onSubmit = {
+                uiState.searchResults.firstOrNull()?.let { app ->
+                    if (!AppLauncher.launch(context, app)) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.app_was_removed),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+                searchQuery = ""
+                viewModel.onQueryChange("")
+            },
+            onClear = {
+                searchQuery = ""
+                viewModel.onQueryChange("")
+            },
+            onOpenDrawer = { drawerVisible = true },
         )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        EssentialsList(apps = apps)
+        if (searchQuery.isNotBlank()) {
+            SearchResults(
+                results = uiState.searchResults,
+                onLaunch = { app ->
+                    if (!AppLauncher.launch(context, app)) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.app_was_removed),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                    searchQuery = ""
+                    viewModel.onQueryChange("")
+                },
+            )
+        } else {
+            EssentialsList(
+                essentials = uiState.essentials,
+                onRemove = { app ->
+                    viewModel.removeEssential(app.packageName)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.essential_removed, app.label),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+                onAddClick = { pickerVisible = true },
+            )
+        }
 
         Spacer(modifier = Modifier.weight(1f))
 
-        BottomHint()
+        BottomHint(onOpenSettings = {
+            context.startActivity(Intent(context, SettingsActivity::class.java))
+        })
+    }
+
+    if (drawerVisible) {
+        AppDrawerSheet(
+            apps = uiState.visibleApps,
+            onLaunch = { app ->
+                drawerVisible = false
+                if (!AppLauncher.launch(context, app)) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.app_was_removed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+            onDismiss = { drawerVisible = false },
+        )
+    }
+
+    if (pickerVisible) {
+        AppPickerSheet(
+            apps = uiState.visibleApps,
+            onPick = { app ->
+                viewModel.addEssential(app.packageName)
+                pickerVisible = false
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.essential_added, app.label),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            },
+            onDismiss = { pickerVisible = false },
+        )
     }
 }
 
 /**
- * Large, calm clock and date. Uses the system locale's default time and date
- * formats so it reads naturally in any language.
+ * The search field. Tapping it opens the drawer (the drawer is the full app
+ * list); typing filters the live results and Enter launches the first hit.
  */
 @Composable
-private fun ClockHeader() {
-    val now = remember { Date() }
-    val timeText = DateFormat.getTimeInstance(DateFormat.SHORT).format(now)
-    val dateText = DateFormat.getDateInstance(DateFormat.FULL).format(now)
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        Text(
-            text = timeText,
-            fontSize = 64.sp,
-            fontWeight = FontWeight.Light,
-            color = MaterialTheme.colorScheme.onBackground,
-            lineHeight = 68.sp,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = dateText,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/**
- * A search field stub. In a later PR this becomes a full search that filters
- * the app list and launches results inline.
- */
-@Composable
-private fun SearchFieldStub(
+private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onClear: () -> Unit,
+    onOpenDrawer: () -> Unit,
 ) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth(),
-        placeholder = { Text("Search apps…") },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenDrawer),
+        placeholder = { Text(stringResource(R.string.search_hint)) },
         singleLine = true,
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = onClear) {
+                    Icon(
+                        imageVector = Icons.Filled.Clear,
+                        contentDescription = stringResource(R.string.clear_search),
+                    )
+                }
+            }
+        },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { /* TODO: filter/launch */ }),
+        keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
     )
 }
 
 /**
- * A short list of essentials. For now this shows the first few installed
- * apps as a placeholder; later it becomes a user-curated list of at most
- * ~6 tools actually used (Fewer-inspired).
+ * The essentials: a short user-curated list shown as text with an optional
+ * tiny monochrome icon. Long-press removes an entry; "+" opens the picker.
  */
 @Composable
-private fun EssentialsList(apps: List<InstalledApp>) {
-    if (apps.isEmpty()) {
+private fun EssentialsList(
+    essentials: List<InstalledApp>,
+    onRemove: (InstalledApp) -> Unit,
+    onAddClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            text = "No apps found.",
+            text = stringResource(R.string.essentials_title),
+            fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onAddClick) {
+            Icon(
+                imageVector = Icons.Filled.Add,
+                contentDescription = stringResource(R.string.add_essential),
+            )
+        }
+    }
+
+    if (essentials.isEmpty()) {
+        Text(
+            text = stringResource(R.string.essentials_empty),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
         )
         return
     }
-
-    val essentials = apps.take(6)
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(essentials) { app ->
-            AppRow(app = app)
+        items(essentials, key = { it.packageName }) { app ->
+            EssentialsRow(app = app, onRemove = onRemove)
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppRow(app: InstalledApp) {
+private fun EssentialsRow(app: InstalledApp, onRemove: (InstalledApp) -> Unit) {
+    val context = LocalContext.current
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .combinedClickable(
+                onClick = {
+                    if (!AppLauncher.launch(context, app)) {
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.app_was_removed),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+                onLongClick = { onRemove(app) },
+            )
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        app.icon?.let { drawable ->
+            val bitmap = remember(drawable) { drawable.toBitmap() }
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(16.dp)
+                    .padding(end = 8.dp),
+            )
+        }
         Text(
             text = app.label,
             fontSize = 18.sp,
@@ -165,15 +312,58 @@ private fun AppRow(app: InstalledApp) {
 }
 
 /**
- * A quiet hint at the bottom. Reminds the user that this is a launcher and
- * that gesture navigation may need attention on HyperOS.
+ * Live search results, shown under the search field while the query is not
+ * blank. Tapping a result launches it.
  */
 @Composable
-private fun BottomHint() {
+private fun SearchResults(
+    results: List<InstalledApp>,
+    onLaunch: (InstalledApp) -> Unit,
+) {
+    if (results.isEmpty()) {
+        Text(
+            text = stringResource(R.string.no_apps_found),
+            fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        items(results, key = { it.packageName }) { app ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onLaunch(app) }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = app.label,
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A quiet hint at the bottom. Tapping it opens Settings.
+ */
+@Composable
+private fun BottomHint(onOpenSettings: () -> Unit) {
     Text(
-        text = "Quiet Launcher — press Home to return here.",
+        text = stringResource(R.string.home_hint),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenSettings)
+            .padding(vertical = 4.dp),
     )
 }
