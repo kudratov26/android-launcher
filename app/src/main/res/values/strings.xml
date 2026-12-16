@@ -1,4 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Quiet Launcher</string>
+
+    <!-- Greetings by time of day. -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="greeting_night">Still up</string>
+
+    <!-- Home screen. -->
+    <string name="essentials_title">Essentials</string>
+    <string name="search_hint">Search apps…</string>
+    <string name="clear_search">Clear search</string>
+    <string name="add_essential">Add an essential app</string>
+    <string name="essentials_empty">Your essentials list is empty. Tap + to add the apps you use most.</string>
+    <string name="no_apps_found">No apps found.</string>
+    <string name="home_hint">Quiet Launcher — press Home to return here.</string>
+    <string name="essential_removed">%1$s removed from essentials</string>
+    <string name="essential_added">%1$s added to essentials</string>
+
+    <!-- App picker (add essential). -->
+    <string name="pick_app_to_add">Pick an app to add</string>
+
+    <!-- App drawer. -->
+    <string name="app_drawer">Apps</string>
+    <string name="drawer_empty">No apps installed.</string>
+
+    <!-- Settings. -->
+    <string name="settings_title">Settings</string>
+    <string name="set_default_home">Set as default home app</string>
+    <string name="open_navigation_settings">Open navigation settings</string>
+    <string name="hidden_apps_section">Hidden apps</string>
+    <string name="hidden_apps_empty">No hidden apps.</string>
+    <string name="unhide">Unhide</string>
+    <string name="app_was_removed">This app is no longer installed.</string>
 </resources>

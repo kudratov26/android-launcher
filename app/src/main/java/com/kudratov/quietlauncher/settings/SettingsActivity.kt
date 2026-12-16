@@ -10,29 +10,41 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kudratov.quietlauncher.R
+import com.kudratov.quietlauncher.data.InstalledApp
+import com.kudratov.quietlauncher.data.LauncherViewModel
 import com.kudratov.quietlauncher.hyperos.HyperOsSupport
 import com.kudratov.quietlauncher.ui.theme.QuietLauncherTheme
 
 /**
- * Settings screen stub. Provides entry points to:
+ * Settings screen. Provides entry points to:
  *  - requesting the default-launcher role (RoleManager on Q+, intent fallback)
  *  - opening system navigation settings (HyperOS gesture limitation)
- *  - future preferences (essentials list, theme, day blocks)
+ *  - hiding and unhiding apps (hidden apps leave the home screen and drawer)
  */
 class SettingsActivity : ComponentActivity() {
 
@@ -55,18 +67,20 @@ class SettingsActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SettingsContent() {
+private fun SettingsContent(viewModel: LauncherViewModel = viewModel()) {
     val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsState()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Top,
     ) {
         Text(
-            text = "Settings",
+            text = stringResource(R.string.settings_title),
             fontSize = 24.sp,
             color = MaterialTheme.colorScheme.onBackground,
         )
@@ -77,7 +91,7 @@ private fun SettingsContent() {
             onClick = { requestDefaultLauncher(context) },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Set as default home app")
+            Text(stringResource(R.string.set_default_home))
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -86,17 +100,61 @@ private fun SettingsContent() {
             onClick = { HyperOsSupport.openNavigationSettings(context) },
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Open navigation settings")
+            Text(stringResource(R.string.open_navigation_settings))
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         Text(
-            text = "More preferences (essentials list, retro theme, day blocks) " +
-                "arrive in later milestones.",
+            text = stringResource(R.string.hidden_apps_section),
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        if (uiState.hiddenApps.isEmpty()) {
+            Text(
+                text = stringResource(R.string.hidden_apps_empty),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            uiState.hiddenApps.forEach { app ->
+                HiddenAppRow(
+                    app = app,
+                    onUnhide = { viewModel.unhide(app.packageName) },
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Text(
+            text = "More preferences (retro theme, day blocks) arrive in later milestones.",
             fontSize = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun HiddenAppRow(app: InstalledApp, onUnhide: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = app.label,
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(onClick = onUnhide) {
+            Text(stringResource(R.string.unhide))
+        }
     }
 }
 
