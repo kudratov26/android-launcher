@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kudratov.quietlauncher.R
 import com.kudratov.quietlauncher.data.InstalledApp
 import com.kudratov.quietlauncher.data.LauncherViewModel
+import com.kudratov.quietlauncher.gestures.GestureSettingsActivity
 import com.kudratov.quietlauncher.hyperos.HyperOsSupport
 import com.kudratov.quietlauncher.ui.theme.QuietLauncherTheme
 
@@ -103,6 +104,15 @@ private fun SettingsContent(viewModel: LauncherViewModel = viewModel()) {
             Text(stringResource(R.string.open_navigation_settings))
         }
 
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = { context.startActivity(Intent(context, GestureSettingsActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.gesture_settings_entry))
+        }
+
         Spacer(modifier = Modifier.height(32.dp))
 
         Text(
@@ -162,7 +172,7 @@ private fun HiddenAppRow(app: InstalledApp, onUnhide: () -> Unit) {
  * Requests the default-launcher role. On Android 10+ this uses RoleManager;
  * on older versions it falls back to the HOME chooser intent.
  */
-private fun requestDefaultLauncher(context: Context) {
+internal fun requestDefaultLauncher(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val roleManager = context.getSystemService(RoleManager::class.java)
         if (roleManager?.isRoleAvailable(RoleManager.ROLE_HOME) == true &&

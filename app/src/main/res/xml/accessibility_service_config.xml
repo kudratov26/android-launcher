@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Accessibility config for the optional gesture companion.
+
+    The service is intentionally narrow:
+      - canPerformGestures: lets it dispatch gestures if ever needed; the
+        current implementation only uses performGlobalAction.
+      - canRetrieveWindowContent=false: it must never read what is on screen.
+      - accessibilityEventTypes: the smallest event set the platform accepts;
+        the service ignores events anyway.
+      - no flagRequestFilterKeyEvents: it never sees key presses.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/accessibility_service_description"
+    android:notificationTimeout="100"
+    android:settingsActivity="com.kudratov.quietlauncher.gestures.GestureSettingsActivity" />

@@ -30,8 +30,13 @@
     <string name="settings_title">Settings</string>
     <string name="set_default_home">Set as default home app</string>
     <string name="open_navigation_settings">Open navigation settings</string>
+    <string name="gesture_settings_entry">Gesture navigation companion</string>
     <string name="hidden_apps_section">Hidden apps</string>
     <string name="hidden_apps_empty">No hidden apps.</string>
     <string name="unhide">Unhide</string>
     <string name="app_was_removed">This app is no longer installed.</string>
+
+    <!-- Gesture companion accessibility service. -->
+    <string name="accessibility_service_label">Quiet Launcher gestures</string>
+    <string name="accessibility_service_description">Adds Back, Home and Recents edge swipes when HyperOS forces button navigation. It never reads screen content or key presses.</string>
 </resources>
