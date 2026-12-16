@@ -1,57 +1,88 @@
 package com.kudratov.quietlauncher.ui.theme
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kudratov.quietlauncher.data.LauncherThemeId
+import com.kudratov.quietlauncher.data.RetroPalette
+import com.kudratov.quietlauncher.data.ThemeMode
 
 /**
- * Quiet, calm palette. Fewer-inspired: near-monochrome, no accent shouting
- * for attention. The optional retro LCD theme (milestone 3) will layer on
- * top of this.
+ * The single entry point for theming: resolves the requested theme and
+ * provides its colours, type, spacing and shapes through CompositionLocals
+ * (see [LauncherTheme]) as well as a matching Material 3 theme for stock
+ * components.
+ *
+ * In Retro mode a faint LCD texture is drawn behind the content.
  */
-
-// Light: warm paper white, soft ink.
-private val QuietLightColors = lightColorScheme(
-    primary = Color(0xFF1C1B1A),
-    onPrimary = Color(0xFFF7F6F3),
-    secondary = Color(0xFF5C5954),
-    onSecondary = Color(0xFFF7F6F3),
-    background = Color(0xFFF7F6F3),
-    onBackground = Color(0xFF1C1B1A),
-    surface = Color(0xFFF7F6F3),
-    onSurface = Color(0xFF1C1B1A),
-    surfaceVariant = Color(0xFFEDEBE6),
-    onSurfaceVariant = Color(0xFF5C5954),
-    outline = Color(0xFF8D8A83),
-)
-
-// Dark: deep warm gray, soft off-white.
-private val QuietDarkColors = darkColorScheme(
-    primary = Color(0xFFEDEBE6),
-    onPrimary = Color(0xFF1C1B1A),
-    secondary = Color(0xFFA8A49C),
-    onSecondary = Color(0xFF1C1B1A),
-    background = Color(0xFF141311),
-    onBackground = Color(0xFFEDEBE6),
-    surface = Color(0xFF141311),
-    onSurface = Color(0xFFEDEBE6),
-    surfaceVariant = Color(0xFF26241F),
-    onSurfaceVariant = Color(0xFFA8A49C),
-    outline = Color(0xFF6B675F),
-)
-
 @Composable
-fun QuietLauncherTheme(
+fun LauncherTheme(
+    theme: LauncherThemeId = LauncherThemeId.QUIET,
+    palette: RetroPalette = RetroPalette.GREEN,
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) QuietDarkColors else QuietLightColors
+    val spec = remember(theme, palette, darkTheme) {
+        resolveThemeSpec(theme, palette, darkTheme)
+    }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
+    CompositionLocalProvider(
+        LocalLauncherColors provides spec.colors,
+        LocalLauncherTypography provides spec.typography,
+        LocalLauncherSpacing provides spec.spacing,
+        LocalLauncherShapes provides spec.shapes,
+    ) {
+        MaterialTheme(
+            colorScheme = spec.materialColorScheme,
+            typography = spec.materialTypography,
+            shapes = spec.materialShapes,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(spec.colors.background),
+            ) {
+                if (theme == LauncherThemeId.RETRO) {
+                    LcdTexture(color = spec.colors.glow)
+                }
+                content()
+            }
+        }
+    }
+}
+
+/**
+ * Preference-aware wrapper used by every activity: reads the stored theme,
+ * palette and light/dark mode, then applies [LauncherTheme].
+ *
+ * Because the theme view model is scoped to the activity, changing a setting
+ * on the settings screen re-themes it without a restart.
+ */
+@Composable
+fun QuietLauncherTheme(
+    themeViewModel: ThemeViewModel = viewModel(),
+    content: @Composable () -> Unit,
+) {
+    val preferences by themeViewModel.themePreferences.collectAsState()
+    val darkTheme = when (preferences.mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    LauncherTheme(
+        theme = preferences.theme,
+        palette = preferences.palette,
+        darkTheme = darkTheme,
         content = content,
     )
 }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,8 @@ private val Context.preferencesDataStore: DataStore<Preferences> by preferencesD
  *  - the user-curated essentials list (ordered by package name for stability)
  *  - the set of hidden apps, excluded from home and drawer
  *  - the gesture companion settings
+ *  - the visual theme, its palette and light/dark mode
+ *  - the optional one-line daily intention
  *  - the first-run onboarding flag
  *
  * Package names are stored as a string set; the UI re-resolves them against
@@ -69,6 +72,19 @@ class PreferencesRepository(context: Context) {
 
     val onboardingCompleted: Flow<Boolean> =
         dataStore.data.map { it[KEY_ONBOARDING_COMPLETED] ?: false }
+
+    /** The theme, palette and light/dark choice, with defaults for a fresh install. */
+    val themePreferences: Flow<ThemePreferences> = dataStore.data.map { prefs ->
+        ThemePreferences(
+            theme = prefs[KEY_THEME]?.toThemeId() ?: LauncherThemeId.QUIET,
+            palette = prefs[KEY_RETRO_PALETTE]?.toRetroPalette() ?: RetroPalette.GREEN,
+            mode = prefs[KEY_THEME_MODE]?.toThemeMode() ?: ThemeMode.SYSTEM,
+        )
+    }
+
+    /** The optional one-line intention shown under the clock; blank when unset. */
+    val intention: Flow<String> =
+        dataStore.data.map { it[KEY_INTENTION].orEmpty() }
 
     /** Replaces the essentials list with [packages], preserving the given order. */
     suspend fun setEssentials(packages: List<String>) {
@@ -132,6 +148,23 @@ class PreferencesRepository(context: Context) {
         }
     }
 
+    /** Updates the theme settings; each argument defaults to "leave unchanged". */
+    suspend fun setThemePreferences(
+        theme: LauncherThemeId? = null,
+        palette: RetroPalette? = null,
+        mode: ThemeMode? = null,
+    ) {
+        dataStore.edit { prefs ->
+            theme?.let { prefs[KEY_THEME] = it.name }
+            palette?.let { prefs[KEY_RETRO_PALETTE] = it.name }
+            mode?.let { prefs[KEY_THEME_MODE] = it.name }
+        }
+    }
+
+    suspend fun setIntention(text: String) {
+        dataStore.edit { prefs -> prefs[KEY_INTENTION] = text.trim() }
+    }
+
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { prefs -> prefs[KEY_ONBOARDING_COMPLETED] = completed }
     }
@@ -154,5 +187,20 @@ class PreferencesRepository(context: Context) {
         private val KEY_HAPTICS_ENABLED = booleanPreferencesKey("gesture_haptics_enabled")
         private val KEY_NAV_BAR_HIDDEN = booleanPreferencesKey("gesture_nav_bar_hidden")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        private val KEY_THEME = stringPreferencesKey("theme_id")
+        private val KEY_RETRO_PALETTE = stringPreferencesKey("retro_palette")
+        private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
+        private val KEY_INTENTION = stringPreferencesKey("daily_intention")
+
+        // Stored enum names are untrusted (older installs, manual edits), so
+        // an unknown value falls back to the default instead of crashing.
+        private fun String.toThemeId(): LauncherThemeId =
+            LauncherThemeId.entries.firstOrNull { it.name == this } ?: LauncherThemeId.QUIET
+
+        private fun String.toRetroPalette(): RetroPalette =
+            RetroPalette.entries.firstOrNull { it.name == this } ?: RetroPalette.GREEN
+
+        private fun String.toThemeMode(): ThemeMode =
+            ThemeMode.entries.firstOrNull { it.name == this } ?: ThemeMode.SYSTEM
     }
 }
