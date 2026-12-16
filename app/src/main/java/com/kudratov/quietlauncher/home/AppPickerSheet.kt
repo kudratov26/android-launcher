@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -18,11 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kudratov.quietlauncher.R
 import com.kudratov.quietlauncher.data.InstalledApp
+import com.kudratov.quietlauncher.ui.theme.LauncherTheme
 
 /**
  * The simple app picker shown from the "+" button. Lists every visible app
@@ -37,10 +35,14 @@ fun AppPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val colors = LauncherTheme.colors
+    val typography = LauncherTheme.typography
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
     ) {
         Column(
             modifier = Modifier
@@ -49,16 +51,15 @@ fun AppPickerSheet(
         ) {
             Text(
                 text = stringResource(R.string.pick_app_to_add),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = typography.title,
+                color = colors.onBackground,
             )
 
             if (apps.isEmpty()) {
                 Text(
                     text = stringResource(R.string.drawer_empty),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = typography.caption,
+                    color = colors.muted,
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
             } else {
@@ -76,8 +77,8 @@ fun AppPickerSheet(
                         ) {
                             Text(
                                 text = app.label,
-                                fontSize = 16.sp,
-                                color = MaterialTheme.colorScheme.onBackground,
+                                style = typography.body,
+                                color = colors.onBackground,
                             )
                         }
                     }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -26,11 +25,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kudratov.quietlauncher.R
 import com.kudratov.quietlauncher.data.InstalledApp
+import com.kudratov.quietlauncher.ui.theme.LauncherTheme
 import kotlinx.coroutines.launch
 
 /** One letter of the alphabet index, or a digit/other glyph. */
@@ -56,10 +54,14 @@ fun AppDrawerSheet(
     val entries = remember(apps) { groupByLetter(apps) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val colors = LauncherTheme.colors
+    val typography = LauncherTheme.typography
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
     ) {
         Column(
             modifier = Modifier
@@ -68,17 +70,16 @@ fun AppDrawerSheet(
         ) {
             Text(
                 text = stringResource(R.string.app_drawer),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground,
+                style = typography.title,
+                color = colors.onBackground,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
 
             if (apps.isEmpty()) {
                 Text(
                     text = stringResource(R.string.drawer_empty),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = typography.caption,
+                    color = colors.muted,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                 )
                 return@Column
@@ -96,9 +97,8 @@ fun AppDrawerSheet(
                         item(key = "header_${entry.letter}") {
                             Text(
                                 text = entry.letter.toString(),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = typography.section,
+                                color = colors.muted,
                                 modifier = Modifier.padding(
                                     start = 24.dp,
                                     end = 24.dp,
@@ -120,8 +120,8 @@ fun AppDrawerSheet(
                             ) {
                                 Text(
                                     text = app.label,
-                                    fontSize = 16.sp,
-                                    color = MaterialTheme.colorScheme.onBackground,
+                                    style = typography.body,
+                                    color = colors.onBackground,
                                 )
                             }
                         }
@@ -140,8 +140,8 @@ fun AppDrawerSheet(
                     entries.forEachIndexed { index, entry ->
                         Text(
                             text = entry.letter.toString(),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = typography.caption,
+                            color = colors.muted,
                             modifier = Modifier
                                 .clickable {
                                     scope.launch {

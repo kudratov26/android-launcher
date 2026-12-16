@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,10 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kudratov.quietlauncher.R
+import com.kudratov.quietlauncher.ui.theme.LauncherTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,29 +63,29 @@ fun ClockHeader(modifier: Modifier = Modifier) {
     val greetingRes = remember(now) { greetingFor(now) }
     val greeting = stringResource(greetingRes)
 
+    val colors = LauncherTheme.colors
+    val typography = LauncherTheme.typography
+
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.Start,
     ) {
         Text(
             text = timeText,
-            fontSize = 64.sp,
-            fontWeight = FontWeight.Light,
-            color = MaterialTheme.colorScheme.onBackground,
-            lineHeight = 68.sp,
+            style = typography.clock,
+            color = colors.onBackground,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = dateText,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = typography.body,
+            color = colors.muted,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = greeting,
-            fontSize = 14.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = typography.caption,
+            color = colors.muted,
         )
     }
 }
